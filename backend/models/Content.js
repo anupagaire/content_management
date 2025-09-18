@@ -1,8 +1,8 @@
 const mongoose = require('mongoose');
 
 const contentSchema = new mongoose.Schema({
-  type: { type: String, required: true }, // e.g., "blog", "contact"
-  fields: { type: Object, required: true }, // JSON object for dynamic fields, e.g., { title: "My Blog", body: "Content..." }
+  type: { type: String, required: true },
+  fields: { type: mongoose.Schema.Types.Mixed, required: true },
   createdAt: { type: Date, default: Date.now }
 });
 
