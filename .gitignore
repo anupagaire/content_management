@@ -3,3 +3,5 @@ node_modules/
    *.log
    .DS_Storebackend/.env
 backend/node_modules
+backend/.env
+backend/node_modules
