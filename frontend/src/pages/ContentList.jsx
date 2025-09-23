@@ -1,98 +1,108 @@
-import React, { useEffect, useState } from 'react';
-   import { Link } from 'react-router-dom';
-   import api from '../utils/api';
-   import { contentSchemas } from '../utils/contentSchemas';
+import React, { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
+import api from "../utils/api";
+import { Pencil, Trash2 } from "lucide-react";
 
-   const ContentList = () => {
-     const [contents, setContents] = useState([]);
-     const [typeFilter, setTypeFilter] = useState('');
-     const [error, setError] = useState(null);
+const ContentList = () => {
+  const location = useLocation();
+  const searchParams = new URLSearchParams(location.search);
+  const filterType = searchParams.get("type"); 
 
-     useEffect(() => {
-       fetchContents();
-     }, [typeFilter]);
+  const [contents, setContents] = useState([]);
 
-     const fetchContents = async () => {
-       try {
-         const res = await api.get(`/content${typeFilter ? `?type=${typeFilter}` : ''}`);
-         setContents(res.data);
-         setError(null);
-       } catch (err) {
-         console.error(err);
-         setError('Failed to fetch content');
-       }
-     };
+  const fetchContent = async () => {
+    try {
+      const res = await api.get("/content");
+      let data = res.data;
 
-     const deleteContent = async (id) => {
-       if (window.confirm('Are you sure?')) {
-         try {
-           await api.delete(`/content/${id}`);
-           fetchContents();
-         } catch (err) {
-           console.error(err);
-           setError(err.response?.data?.message || 'Error deleting content');
-         }
-       }
-     };
+      if (filterType) {
+        data = data.filter(
+          (item) => item.type?.toLowerCase() === filterType.toLowerCase()
+        );
+      }
+      setContents(data);
+    } catch (err) {
+      console.error("Error fetching content:", err);
+    }
+  };
 
-     const renderFields = (fields, type) => {
-       const schema = contentSchemas[type] || [];
-       return schema.map(field => {
-         let value = fields[field.name] || 'N/A';
-         if (field.type === 'file' && value?.name) {
-           value = value.name;
-         } else if (field.type === 'checkbox') {
-           value = value ? 'Yes' : 'No';
-         }
-         return (
-           <span key={field.name} className="block">
-             <strong>{field.label}:</strong> {value}
-           </span>
-         );
-       });
-     };
+  useEffect(() => {
+    fetchContent();
+  }, [filterType]);
 
-     return (
-       <div className="container mx-auto p-6">
-         <h1 className="text-3xl font-bold mb-6">Content List</h1>
-         {error && <p className="text-red-500 mb-4">{error}</p>}
-         <div className="mb-4">
-           <Link to="/content/create" className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600">Create New Content</Link>
-         </div>
-         <div className="mb-4">
-           <label className="block text-sm font-medium text-gray-700">Filter by Type</label>
-           <input
-             value={typeFilter}
-             onChange={(e) => setTypeFilter(e.target.value)}
-             className="mt-1 block w-full sm:w-1/3 rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring focus:ring-blue-500 focus:ring-opacity-50"
-             placeholder="e.g., blog, contact"
-           />
-         </div>
-         <div className="bg-white shadow-md rounded-lg overflow-hidden">
-           <table className="min-w-full divide-y divide-gray-200">
-             <thead className="bg-gray-50">
-               <tr>
-                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
-                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Fields</th>
-                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-               </tr>
-             </thead>
-             <tbody className="bg-white divide-y divide-gray-200">
-               {contents.map(content => (
-                 <tr key={content._id}>
-                   <td className="px-6 py-4 whitespace-nowrap">{content.type}</td>
-                   <td className="px-6 py-4">{renderFields(content.fields, content.type)}</td>
-                   <td className="px-6 py-4 whitespace-nowrap">
-                     <Link to={`/content/edit/${content._id}`} className="text-blue-500 hover:text-blue-700 mr-4">Edit</Link>
-                     <button onClick={() => deleteContent(content._id)} className="text-red-500 hover:text-red-700">Delete</button>
-                   </td>
-                 </tr>
-               ))}
-             </tbody>
-           </table>
-         </div>
-       </div>
-     );
-   };
+  // Edit र Delete
+  const handleDelete = async (id) => {
+    if (!window.confirm("Are you sure you want to delete this item?")) return;
+    try {
+      await api.delete(`/content/${id}`);
+      setContents((prev) => prev.filter((item) => item._id !== id));
+    } catch (err) {
+      console.error("Error deleting:", err);
+    }
+  };
 
-   export default ContentList;
+  const handleEdit = (id) => {
+    window.location.href = `/content/edit/${id}`;
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50 p-6">
+      <h1 className="text-3xl font-bold text-gray-800 mb-6">
+        {filterType
+          ? `${filterType.charAt(0).toUpperCase() + filterType.slice(1)} Contents`
+          : "All Contents"}
+      </h1>
+
+      <div className="overflow-x-auto bg-white rounded-xl shadow">
+        <table className="min-w-full text-left text-gray-700">
+          <thead className="bg-gray-100">
+            <tr>
+              <th className="px-6 py-3 font-semibold">Type</th>
+              <th className="px-6 py-3 font-semibold">Fields</th>
+              <th className="px-6 py-3 font-semibold">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {contents.map((item) => (
+              <tr
+                key={item._id}
+                className="border-b last:border-none hover:bg-gray-50"
+              >
+                <td className="px-6 py-4 capitalize">{item.type}</td>
+                <td className="px-6 py-4">
+                  <pre className="whitespace-pre-wrap text-sm">
+                    {JSON.stringify(item.fields, null, 2)}
+                  </pre>
+                </td>
+                <td className="px-6 py-4 flex space-x-4">
+                  <button
+                    onClick={() => handleEdit(item._id)}
+                    className="flex items-center text-blue-600 hover:text-blue-800"
+                  >
+                    <Pencil className="w-4 h-4 mr-1" /> Edit
+                  </button>
+                  <button
+                    onClick={() => handleDelete(item._id)}
+                    className="flex items-center text-red-600 hover:text-red-800"
+                  >
+                    <Trash2 className="w-4 h-4 mr-1" /> Delete
+                  </button>
+                </td>
+              </tr>
+            ))}
+
+            {contents.length === 0 && (
+              <tr>
+                <td colSpan="3" className="px-6 py-6 text-center text-gray-500">
+                  No content found.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+};
+
+export default ContentList;
